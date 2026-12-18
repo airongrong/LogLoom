@@ -1,0 +1,6 @@
+{"trace":"case-A","span":"db-3","parent":"api","service":"catalog","at_ms":1700000000050,"duration_ms":45,"status":"ok","email":"fixture@example.invalid"}
+{"trace":"other","span":"api","service":"unrelated","at_ms":1700000000020,"duration_ms":32,"status":"ok","message":"ignore-this-request"}
+{"trace":"case-A","span":"edge","service":"front","at_ms":1700000000000,"duration_ms":435,"status":"error","request":{"header":"FAKE-DEMO-ONLY"}}
+{"trace":"case-A","span":"api","parent":"edge","service":"checkout","at_ms":1700000000030,"duration_ms":390,"status":"error","url":"/buy?user=alice"}
+{"trace":"case-A","span":"pay-1","parent":"api","service":"payments","at_ms":1700000000110,"duration_ms":135,"status":"error","message":"sample timeout"}
+{"trace":"case-A","span":"pay-2","parent":"api","service":"payments","at_ms":1700000000260,"duration_ms":150,"status":"error","message":"sample retry"}
