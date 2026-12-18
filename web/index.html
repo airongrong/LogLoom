@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'none';base-uri 'none';form-action 'none'">
+<title>LogLoom · 调用链脱敏</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#162d46;--line:#d4dfe9;--fade:#50657b;--blue:#2546af;--red:#ba4145;--green:#007663}
+body{margin:0;background:#eff4f8;color:var(--ink);font:15px/1.6 'Segoe UI','Microsoft YaHei',sans-serif}
+main,header{width:min(1120px,93%);margin:auto}
+header,.row,.actions,.controls,.brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+header{padding:22px 0;border-bottom:1px solid #cbd7e1}
+.brand{font-size:26px;font-weight:750;letter-spacing:-.8px}
+.brand svg{width:38px}
+.local{font-size:14px;color:var(--green);font-weight:600}
+h1{font-size:clamp(27px,4vw,40px);line-height:1.25;margin:0 0 6px;letter-spacing:-1px}
+h2{font-size:18px;margin:0}
+p{margin:0;color:var(--fade)}
+.lead{margin:32px 0 22px}
+.panel,details{background:white;border:1px solid var(--line);border-radius:12px}
+.panel{overflow:hidden}
+button,select,input{font:inherit;background:white;border:1px solid #b5c6d6;border-radius:7px;padding:7px 13px;color:var(--ink)}
+button,select,summary{cursor:pointer}
+button:hover:not(:disabled){border-color:var(--blue);color:var(--blue);background:#f0f5ff}
+.primary,.primary:hover:not(:disabled){background:var(--blue);color:white;border-color:var(--blue)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #507cf3;outline-offset:2px}
+.controls{padding:18px 22px;border-bottom:1px solid var(--line);font-size:14px;gap:14px}
+.controls label{display:flex;align-items:center;gap:7px}
+input{width:90px}
+#stats{margin-left:auto;font-weight:650}
+#plot{max-height:460px;overflow:auto;padding:0 22px}
+.track{display:grid;grid-template-columns:96px 108px minmax(80px,1fr) 90px 82px;align-items:center;min-height:54px;border-bottom:1px solid #e1e9f0;font-variant-numeric:tabular-nums}
+.track:last-child{border:0}
+.axis{color:var(--fade);font-size:13px;position:sticky;top:0;z-index:1;background:white;min-height:46px}
+.track span:nth-last-child(-n+2){text-align:right}
+.ruler,.rail{position:relative;display:flex;justify-content:space-between;align-items:center}
+.rail{height:100%;background:repeating-linear-gradient(to right,#e2e9f1 0 1px,transparent 1px 25%);border-right:1px solid #e2e9f1}
+.bar{position:absolute;border-radius:4px;background:#078570;height:19px;min-width:2px}
+.error{color:var(--red)}
+.bar.error{background:repeating-linear-gradient(-50deg,#c74446 0 6px,#d85755 6px 9px)}
+.bar.unset{background:#78889a}
+.ok{color:var(--green)}
+.note{padding:14px 22px;background:#f7faff;border-top:1px solid var(--line);font-size:14px}
+details{margin:16px 0}
+summary{padding:16px 22px;font-weight:600}
+.pad{padding:0 22px 18px}
+textarea,pre{display:block;width:100%;border-radius:7px;padding:15px;background:#142b43;color:#e8f2ff;font:14px/1.6 Consolas,monospace;overflow:auto;white-space:pre;border:none;tab-size:2}
+textarea{resize:vertical;min-height:185px;margin:12px 0}
+pre{max-height:310px}
+#notice{color:var(--red);font-weight:600}
+#notice:not(:empty){padding:24px 22px}
+.foot{margin:20px 0 36px}
+.foot p{max-width:620px;font-size:14px}
+@media(max-width:720px){
+header{padding:12px 0}.lead{margin:18px 0}.track{grid-template-columns:48px 58px minmax(72px,1fr) 58px 42px;font-size:12px;min-height:45px}.axis{font-size:11px}
+#plot{padding:0 9px}.controls,summary,.note{padding:12px}.controls{gap:9px}.pad{padding:0 10px 12px}#stats{margin:0;width:100%}
+button,select,input{padding:7px 9px;font-size:14px}.actions{gap:6px}.ruler span:not(:first-child):not(:last-child){display:none}
+}
+</style>
+<header><div class="brand"><svg viewBox="0 0 40 34" fill="none" stroke="#2546af" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M3 4h24M10 13h27M10 22h9M26 22h11M19 30h11"/></svg>LogLoom</div><span class="local">仅在本机处理</span></header>
+<main>
+<div class="row lead"><div><h1>调用链脱敏</h1><p id="name">虚构样例 · 结算请求重试</p></div>
+<div class="actions"><button id="demo">恢复样例</button><button id="open">导入 JSONL</button><input type="file" id="file" accept=".jsonl,.ndjson,.txt" hidden></div></div>
+<section class="panel" aria-label="相对时间线">
+<div class="controls">
+<label>定位行号<input type="number" min="1" max="10001" id="focusRow" placeholder="自动"></label>
+<label>时间精度<select id="quantum"><option value="1">1 ms</option><option value="10" selected>10 ms</option><option value="100">100 ms</option></select></label>
+<div id="stats" aria-live="polite"></div></div>
+<div id="notice" role="alert"></div><div id="plot"></div><p class="note" id="note"></p>
+</section>
+<details id="input"><summary>查看或粘贴原始日志</summary>
+<div class="pad"><p>每行一个 JSON 对象，字段见样例。默认定位第一条错误所在的请求，也可以指定任意非空行。更改后自动重新计算。</p>
+<textarea id="source" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" aria-label="JSONL 日志"></textarea><button id="clear">清空输入</button></div></details>
+<details id="review"><summary>检查导出的 JSON</summary><div class="pad"><p>原始标识、绝对时间与正文均不导出。负数代表缺失的父调用，0 表示根调用。时间精度降低时，开始偏移向下取整，耗时向上取整。</p><pre id="output" tabindex="0"></pre></div></details>
+<div class="row foot"><p>分享前请核对。调用关系、耗时和错误状态仍可能暴露业务特征。原始日志只留在当前页面，处理完请清空。</p><button class="primary" id="save">导出时间线 JSON</button></div>
+</main>
+<script type="module">
+/* module */
+</script></html>
